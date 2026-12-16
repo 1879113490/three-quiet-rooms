@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three Quiet Rooms — Spot the Difference</title>
+<meta name="description" content="A slow, pretty spot-the-difference game: a bakery at dawn, a greenhouse after rain, an observatory at night. Seven changes hide in each room.">
+<style>
+  :root{
+    --ink:#2b2118;
+    --ink-soft:#5d4c3a;
+    --paper:#f7efe2;
+    --paper-2:#efe2cd;
+    --card:#fffaf0;
+    --gold:#d99a2b;
+    --gold-deep:#b97a16;
+    --rose:#c65b4e;
+    --sage:#6d8f6a;
+    --night:#232946;
+    --shadow:0 18px 44px rgba(59,42,22,.22), 0 3px 10px rgba(59,42,22,.14);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Georgia,"Iowan Old Style","Times New Roman",serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 12% -8%, #f3d9ae 0%, rgba(243,217,174,0) 60%),
+      radial-gradient(900px 560px at 96% 4%, #cfdcc4 0%, rgba(207,220,196,0) 55%),
+      radial-gradient(1000px 700px at 50% 118%, #c9cbe4 0%, rgba(201,203,228,0) 58%),
+      linear-gradient(180deg,#f8f1e3 0%,#f3e8d2 55%,#ecdfc6 100%);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:22px 18px 40px}
+
+  /* ---------- header ---------- */
+  header.top{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;margin-bottom:14px;
+  }
+  .brand h1{
+    margin:0;font-size:clamp(28px,4.4vw,44px);font-weight:600;
+    letter-spacing:.01em;line-height:1.05;
+  }
+  .brand h1 .amp{color:var(--gold-deep);font-style:italic}
+  .brand p{margin:6px 0 0;color:var(--ink-soft);font-size:15px;font-style:italic}
+  .top-actions{display:flex;gap:10px;align-items:center}
+  button{
+    font-family:inherit;cursor:pointer;border-radius:999px;
+    border:1.5px solid rgba(93,76,58,.35);
+    background:var(--card);color:var(--ink);
+    padding:9px 18px;font-size:15px;line-height:1;
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(59,42,22,.16)}
+  button:active{transform:translateY(0)}
+  button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  button.primary{
+    background:linear-gradient(180deg,#e8ae45,#d99a2b);
+    border-color:var(--gold-deep);color:#fff8ea;font-weight:700;
+    box-shadow:0 8px 20px rgba(185,122,22,.35);
+  }
+  button.primary:hover{background:linear-gradient(180deg,#f0ba57,#e0a234)}
+  button[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+  .icon-btn{width:42px;height:42px;padding:0;display:grid;place-items:center;font-size:18px}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;
+    margin-bottom:16px;
+  }
+  .stat{
+    background:rgba(255,250,240,.82);
+    border:1px solid rgba(93,76,58,.18);
+    border-radius:14px;padding:9px 16px;min-width:104px;
+    box-shadow:0 4px 14px rgba(59,42,22,.08);
+  }
+  .stat .label{
+    display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:2px;
+  }
+  .stat .value{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat .value small{font-size:13px;font-weight:400;color:var(--ink-soft)}
+  .stat.grow{flex:1;min-width:190px}
+  .room-name{font-size:19px;font-weight:700}
+  .room-sub{font-size:13px;color:var(--ink-soft);font-style:italic}
+  .dots{display:flex;gap:7px;align-items:center;margin-top:7px}
+  .dot{
+    width:15px;height:15px;border-radius:50%;
+    border:2px solid var(--gold-deep);background:transparent;
+    transition:background .3s ease, transform .3s ease;
+  }
+  .dot.found{background:radial-gradient(circle at 35% 35%,#ffd98a,var(--gold));transform:scale(1.12)}
+  .streak-flame{color:var(--rose);font-weight:700}
+  .progress-track{
+    height:8px;border-radius:99px;background:rgba(93,76,58,.16);
+    overflow:hidden;margin-top:9px;
+  }
+  .progress-fill{
+    height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,var(--sage),var(--gold));
+    transition:width .5s cubic-bezier(.22,1,.36,1);
+  }
+
+  /* ---------- stage ---------- */
+  .stage{
+    display:grid;grid-template-columns:1fr 1fr;gap:18px;
+    position:relative;
+  }
+  @media (max-width:860px){ .stage{grid-template-columns:1fr} }
+  .panel{
+    background:var(--card);border-radius:var(--radius);
+    padding:12px;box-shadow:var(--shadow);
+    border:1px solid rgba(93,76,58,.14);
+  }
+  .panel figcaption{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding:2px 6px 10px;color:var(--ink-soft);font-size:14px;
+  }
+  .panel figcaption b{color:var(--ink);font-size:15px;letter-spacing:.04em}
+  figure.panel{margin:0}
+  .scene-box{
+    position:relative;border-radius:12px;overflow:hidden;
+    cursor:crosshair;outline:none;background:#e9dcc2;
+    touch-action:manipulation;
+  }
+  .scene-box:focus-visible{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--gold)}
+  .scene-box svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+  .scene-box.shake{animation:shake .42s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes shake{
+    10%,90%{transform:translateX(-2px)} 20%,80%{transform:translateX(3px)}
+    30%,50%,70%{transform:translateX(-5px)} 40%,60%{transform:translateX(5px)}
+  }
+  .ring{
+    position:absolute;border:3.5px solid var(--gold);border-radius:50%;
+    transform:translate(-50%,-50%);pointer-events:none;
+    box-shadow:0 0 0 2px rgba(255,248,234,.75), 0 0 18px rgba(217,154,43,.55) inset;
+    animation:ring-in .45s cubic-bezier(.2,1.6,.4,1) both;
+  }
+  .ring::after{
+    content:"";position:absolute;inset:-9px;border-radius:50%;
+    border:1.5px dashed rgba(217,154,43,.65);
+    animation:spin 14s linear infinite;
+  }
+  @keyframes ring-in{
+    0%{transform:translate(-50%,-50%) scale(1.9);opacity:0}
+    100%{transform:translate(-50%,-50%) scale(1);opacity:1}
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .miss-x{
+    position:absolute;transform:translate(-50%,-50%);pointer-events:none;
+    color:var(--rose);font-size:30px;font-weight:700;line-height:1;
+    text-shadow:0 1px 0 #fff8ea;animation:miss-fade .8s ease both;
+  }
+  @keyframes miss-fade{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}
+    25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}
+    100%{opacity:0;transform:translate(-50%,-64%) scale(1)}
+  }
+  .hint-pulse{
+    position:absolute;border-radius:50%;pointer-events:none;
+    transform:translate(-50%,-50%);
+    border:3px solid var(--rose);
+    animation:hint-ping 1s ease-out 3 both;
+  }
+  @keyframes hint-ping{
+    0%{opacity:.95;box-shadow:0 0 0 0 rgba(198,91,78,.45)}
+    100%{opacity:0;box-shadow:0 0 0 34px rgba(198,91,78,0)}
+  }
+  .reticle{
+    position:absolute;width:44px;height:44px;border-radius:50%;
+    border:2.5px solid var(--night);transform:translate(-50%,-50%);
+    pointer-events:none;display:none;
+    box-shadow:0 0 0 2px rgba(255,248,234,.8);
+  }
+  .reticle::before,.reticle::after{
+    content:"";position:absolute;background:var(--night);
+  }
+  .reticle::before{left:50%;top:-9px;width:2.5px;height:12px;transform:translateX(-50%)}
+  .reticle::after{top:50%;left:-9px;height:2.5px;width:12px;transform:translateY(-50%)}
+  .scene-box.kb .reticle{display:block}
+  .float-score{
+    position:absolute;transform:translate(-50%,-50%);pointer-events:none;
+    font-weight:700;font-size:19px;color:var(--gold-deep);
+    text-shadow:0 1px 0 #fff8ea,0 2px 8px rgba(255,248,234,.9);
+    animation:float-up 1.1s ease both;white-space:nowrap;
+  }
+  .float-score.bad{color:var(--rose)}
+  @keyframes float-up{
+    0%{opacity:0;transform:translate(-50%,-30%)}
+    20%{opacity:1}
+    100%{opacity:0;transform:translate(-50%,-170%)}
+  }
+
+  /* ---------- message bar ---------- */
+  .message{
+    margin-top:16px;text-align:center;min-height:26px;
+    font-size:17px;font-style:italic;color:var(--ink-soft);
+    transition:opacity .25s ease;
+  }
+  .message b{color:var(--ink);font-style:normal}
+  .controls{
+    display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:8px;
+  }
+  footer.note{
+    text-align:center;color:var(--ink-soft);font-size:13px;margin-top:22px;
+    font-style:italic;
+  }
+  kbd{
+    font-family:inherit;background:var(--card);border:1px solid rgba(93,76,58,.35);
+    border-bottom-width:2.5px;border-radius:6px;padding:0 6px;font-size:12px;
+  }
+
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:20;display:grid;place-items:center;
+    padding:18px;background:rgba(43,33,24,.44);
+    backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+    opacity:0;pointer-events:none;transition:opacity .3s ease;
+  }
+  .overlay.show{opacity:1;pointer-events:auto}
+  .sheet{
+    background:linear-gradient(180deg,#fffaf0,#f7ecd7);
+    border-radius:22px;box-shadow:var(--shadow);
+    max-width:560px;width:100%;padding:34px 36px 30px;text-align:center;
+    border:1px solid rgba(93,76,58,.2);
+    transform:translateY(14px) scale(.98);
+    transition:transform .35s cubic-bezier(.22,1,.36,1);
+    max-height:92vh;overflow:auto;
+  }
+  .overlay.show .sheet{transform:none}
+  .sheet .kicker{
+    letter-spacing:.24em;text-transform:uppercase;font-size:12px;
+    color:var(--gold-deep);margin:0 0 8px;font-weight:700;
+  }
+  .sheet h2{margin:0 0 10px;font-size:clamp(26px,4vw,36px);font-weight:600;line-height:1.12}
+  .sheet p{margin:0 auto 14px;color:var(--ink-soft);font-size:16px;line-height:1.55;max-width:44ch}
+  .room-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 20px}
+  @media (max-width:520px){ .room-cards{grid-template-columns:1fr} }
+  .room-card{
+    border-radius:14px;padding:14px 10px 12px;color:#fff8ea;
+    box-shadow:inset 0 0 0 1px rgba(255,248,234,.25), 0 8px 18px rgba(59,42,22,.18);
+  }
+  .room-card .no{font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+  .room-card .name{font-size:17px;font-weight:700;margin:3px 0 2px}
+  .room-card .desc{font-size:12.5px;opacity:.92;font-style:italic;line-height:1.35}
+  .room-card.dawn{background:linear-gradient(160deg,#e8a34c,#c65b4e)}
+  .room-card.rain{background:linear-gradient(160deg,#5d8a72,#33594f)}
+  .room-card.night{background:linear-gradient(160deg,#3b4370,#1d2138)}
+  .rules{
+    text-align:left;margin:0 auto 20px;max-width:420px;
+    font-size:15px;line-height:1.65;color:var(--ink-soft);
+    padding-left:22px;
+  }
+  .rules b{color:var(--ink)}
+  .big-score{font-size:56px;font-weight:700;line-height:1;margin:8px 0 2px;
+    font-variant-numeric:tabular-nums}
+  .grade{
+    display:inline-block;font-size:15px;font-weight:700;letter-spacing:.08em;
+    color:#fff8ea;background:linear-gradient(180deg,#e8ae45,#d99a2b);
+    border-radius:999px;padding:6px 18px;margin:10px 0 14px;
+    box-shadow:0 6px 16px rgba(185,122,22,.35);
+  }
+  .breakdown{
+    margin:14px auto 20px;max-width:380px;text-align:left;font-size:15px;
+  }
+  .breakdown div{
+    display:flex;justify-content:space-between;gap:14px;
+    padding:6px 2px;border-bottom:1px dashed rgba(93,76,58,.25);
+  }
+  .breakdown div:last-child{border-bottom:none;font-weight:700}
+  .sheet .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .sheet .row button{padding:12px 26px;font-size:16px}
+  .found-list{
+    text-align:left;max-width:400px;margin:0 auto 18px;padding-left:22px;
+    color:var(--ink-soft);font-size:15px;line-height:1.7;
+  }
+  .found-list b{color:var(--ink)}
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Three Quiet <span class="amp">Rooms</span></h1>
+      <p>a spot-the-difference game in three small hours of the day</p>
+    </div>
+    <div class="top-actions">
+      <button id="muteBtn" class="icon-btn" type="button" aria-label="Mute sound" title="Sound on/off (M)">♪</button>
+      <button id="restartBtn" type="button">Restart</button>
+    </div>
+  </header>
+
+  <section class="hud" aria-label="Game status">
+    <div class="stat grow">
+      <span class="label" id="roomLabel">Room 1 of 3</span>
+      <span class="room-name" id="roomName">—</span>
+      <span class="room-sub" id="roomSub"></span>
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="stat">
+      <span class="label">Found</span>
+      <span class="value"><span id="foundCount">0</span><small> / 7</small></span>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="stat">
+      <span class="label">Score</span>
+      <span class="value" id="scoreVal">0</span>
+      <div class="room-sub" id="streakVal">streak ×0</div>
+    </div>
+    <div class="stat">
+      <span class="label">Time</span>
+      <span class="value" id="timeVal">0:00</span>
+      <div class="room-sub" id="parVal">par 1:30</div>
+    </div>
+  </section>
+
+  <main class="stage" id="stage">
+    <figure class="panel">
+      <figcaption><b>Before</b><span id="capA"></span></figcaption>
+      <div class="scene-box" id="boxA" tabindex="0" role="application"
+           aria-label="First picture. Click a difference, or use arrow keys and Enter."></div>
+    </figure>
+    <figure class="panel">
+      <figcaption><b>After</b><span id="capB"></span></figcaption>
+      <div class="scene-box" id="boxB" tabindex="0" role="application"
+           aria-label="Second picture. Click a difference, or use arrow keys and Enter."></div>
+    </figure>
+  </main>
+
+  <p class="message" id="message" aria-live="polite"></p>
+  <div class="controls">
+    <button id="hintBtn" type="button">Hint <span id="hintCount">(3 left · −50)</span></button>
+    <button id="giveUpBtn" type="button">Reveal room</button>
+  </div>
+  <footer class="note">
+    Click either picture · <kbd>←↑↓→</kbd> + <kbd>Enter</kbd> to mark by keyboard ·
+    <kbd>H</kbd> hint · <kbd>M</kbd> mute · everything is drawn in code, no images
+  </footer>
+</div>
+
+<div class="overlay show" id="startOverlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+  <div class="sheet">
+    <p class="kicker">Spot the difference</p>
+    <h2 id="startTitle">Three Quiet Rooms</h2>
+    <p>Each room was drawn twice, a moment apart. Seven small things changed
+       between the two drawings. Find them all, room by room.</p>
+    <div class="room-cards">
+      <div class="room-card dawn"><div class="no">Room one</div><div class="name">Bakery at Dawn</div><div class="desc">warm bread, first light, one sleepy cat</div></div>
+      <div class="room-card rain"><div class="no">Room two</div><div class="name">Greenhouse Rain</div><div class="desc">wet leaves, orchids, a snail on patrol</div></div>
+      <div class="room-card night"><div class="no">Room three</div><div class="name">The Observatory</div><div class="desc">brass telescope, charts, a wide-awake owl</div></div>
+    </div>
+    <ul class="rules">
+      <li>Click a change on <b>either</b> picture to ring it in gold.</li>
+      <li>Finds in a row build a <b>streak bonus</b>; a miss costs <b>30</b> and breaks it.</li>
+      <li>You have <b>three hints</b> for the whole game, at <b>−50</b> each.</li>
+      <li>Beat each room's <b>par time</b> for a time bonus. Later rooms hide smaller changes.</li>
+    </ul>
+    <div class="row"><button class="primary" id="startBtn" type="button">Step into the bakery →</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="levelOverlay" role="dialog" aria-modal="true" aria-labelledby="levelTitle">
+  <div class="sheet">
+    <p class="kicker" id="levelKicker">Room cleared</p>
+    <h2 id="levelTitle">All seven found</h2>
+    <p id="levelText"></p>
+    <ul class="found-list" id="foundList"></ul>
+    <div class="breakdown" id="levelBreakdown"></div>
+    <div class="row"><button class="primary" id="nextBtn" type="button">Next room →</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="endOverlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="sheet">
+    <p class="kicker">All three rooms</p>
+    <h2 id="endTitle">The day, noticed.</h2>
+    <div class="big-score" id="finalScore">0</div>
+    <div><span class="grade" id="finalGrade">—</span></div>
+    <p id="finalText"></p>
+    <div class="breakdown" id="finalBreakdown"></div>
+    <div class="row">
+      <button class="primary" id="againBtn" type="button">Play again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Three Quiet Rooms — a spot-the-difference game drawn entirely in SVG.
+   Each room is one function draw(variant, uid): variant 0 is "before",
+   variant 1 is "after". The seven differences per room are the places
+   where the drawing branches on `variant`; the DIFFS table records
+   where each change sits so clicks can be judged on either panel.
+   ===================================================================== */
+const W = 800, H = 560;
+const $ = (id) => document.getElementById(id);
+const pick = (variant, before, after) => (variant === 0 ? before : after);
+
+/* ---------------- little drawing helpers ---------------- */
+function loaf(x, y, s, body, score) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <ellipse cx="0" cy="0" rx="34" ry="19" fill="${body}"/>
+    <ellipse cx="-8" cy="-7" rx="20" ry="9" fill="rgba(255,240,205,.55)"/>
+    <path d="M-18 -9 q6 6 12 1 M-4 -12 q6 6 12 1 M10 -9 q6 6 12 1"
+      fill="none" stroke="${score}" stroke-width="3" stroke-linecap="round"/>
+  </g>`;
+}
+function jar(x, y, s, fill, lid) {
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <rect x="-15" y="-44" width="30" height="46" rx="7" fill="rgba(255,252,240,.55)"
+      stroke="rgba(120,90,55,.5)" stroke-width="2"/>
+    <path d="M-13 -6 v-20 q13 -7 26 0 v20 q0 6 -6 6 h-14 q-6 0 -6 -6z" fill="${fill}"/>
+    <rect x="-17" y="-52" width="34" height="10" rx="4" fill="${lid}"/>
+    <rect x="-9" y="-24" width="18" height="12" rx="2" fill="#fff6df" opacity=".9"/>
+  </g>`;
+}
+function leafyPlant(x, y, s, pot, leaf) {
+  let leaves = "";
+  const angles = [-52, -30, -12, 8, 28, 50];
+  for (const a of angles) {
+    leaves += `<path d="M0 0 Q ${a * 0.55} -34 ${a * 0.95} -58 Q ${a * 0.35} -30 4 -4 Z"
+      fill="${leaf}" opacity="${0.75 + Math.abs(a) / 220}"/>`;
+  }
+  return `<g transform="translate(${x} ${y}) scale(${s})">${leaves}
+    <path d="M-20 0 h40 l-6 34 h-28 z" fill="${pot}"/>
+    <rect x="-23" y="-7" width="46" height="10" rx="4" fill="${pot}"/>
+    <rect x="-23" y="-7" width="46" height="4" rx="2" fill="rgba(255,255,255,.28)"/>
+  </g>`;
+}
+function star(x, y, r, fill, opacity) {
+  let pts = "";
+  for (let i = 0; i < 10; i++) {
+    const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rad = i % 2 === 0 ? r : r * 0.45;
+    pts += `${(x + rad * Math.cos(ang)).toFixed(1)},${(y + rad * Math.sin(ang)).toFixed(1)} `;
+  }
+  return `<polygon points="${pts}" fill="${fill}" opacity="${opacity == null ? 1 : opacity}"/>`;
+}
+function sparkle(x, y, r, fill) {
+  return `<path d="M${x} ${y - r} Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y}
+    Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r}
+    Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y}
+    Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r} Z" fill="${fill}"/>`;
+}
+
+/* =====================================================================
+   ROOM ONE — Bakery at Dawn
+   Differences: sun climbed · a bunting flag gone · clock hands moved ·
+   pendant lamp repainted · chalkboard doodle swapped · a loaf taken ·
+   the cat has wandered off
+   ===================================================================== */
+function drawBakery(v, u) {
+  const sun = pick(v,
+    `<circle cx="148" cy="258" r="52" fill="url(#${u}glow)"/>
+     <circle cx="148" cy="258" r="33" fill="#f6a83c"/>
+     <circle cx="148" cy="258" r="33" fill="none" stroke="#e07f2e" stroke-width="3"/>`,
+    `<circle cx="192" cy="158" r="46" fill="url(#${u}glow)"/>
+     <circle cx="192" cy="158" r="25" fill="#ffd970"/>
+     <circle cx="192" cy="158" r="25" fill="none" stroke="#e8ae45" stroke-width="3"/>`);
+  const flags = ["#c65b4e", "#e8ae45", "#6d8f6a", "#7fa6b8", "#c65b4e",
+                 "#e8ae45", "#6d8f6a", "#7fa6b8", "#c65b4e"];
+  let bunting = `<path d="M330 34 Q 560 84 786 30" fill="none" stroke="#8a6b48" stroke-width="2.5"/>`;
+  flags.forEach((c, i) => {
+    if (v === 1 && i === 4) return;               /* the missing flag */
+    const t = i / (flags.length - 1);
+    const x = 348 + t * 420;
+    const y = 40 + Math.sin(t * Math.PI) * 30 - t * 4;
+    bunting += `<path d="M${x - 15} ${y} h30 l-15 30 z" fill="${c}"/>
+      <path d="M${x - 15} ${y} h30 l-4 8 h-22 z" fill="rgba(255,255,255,.25)"/>`;
+  });
+  const hands = pick(v,
+    `<line x1="350" y1="132" x2="350" y2="158" stroke="#4a3826" stroke-width="5" stroke-linecap="round"/>
+     <line x1="350" y1="132" x2="368" y2="122" stroke="#4a3826" stroke-width="3.5" stroke-linecap="round"/>`,
+    `<line x1="350" y1="132" x2="330" y2="150" stroke="#4a3826" stroke-width="5" stroke-linecap="round"/>
+     <line x1="350" y1="132" x2="376" y2="132" stroke="#4a3826" stroke-width="3.5" stroke-linecap="round"/>`);
+  let ticks = "";
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6;
+    ticks += `<line x1="${350 + 33 * Math.sin(a)}" y1="${132 - 33 * Math.cos(a)}"
+      x2="${350 + 38 * Math.sin(a)}" y2="${132 - 38 * Math.cos(a)}"
+      stroke="#8a6b48" stroke-width="2.5" stroke-linecap="round"/>`;
+  }
+  const lampShade = pick(v, "#e8a34c", "#4f8a8b");
+  const chalkDoodle = pick(v,
+    `<g transform="translate(706 128)">
+       <path d="M-26 8 Q-30 -12 -8 -14 Q0 -24 10 -14 Q30 -12 26 8 Q14 0 0 2 Q-14 0 -26 8 Z"
+         fill="none" stroke="#f3e9d2" stroke-width="3.5" stroke-linejoin="round"/>
+       <path d="M-12 -10 q2 8 -2 14 M10 -10 q-2 8 2 14" fill="none"
+         stroke="#f3e9d2" stroke-width="2.5" stroke-linecap="round"/>
+     </g>`,
+    star(706, 126, 24, "none", 1).replace('fill="none"',
+      'fill="none" stroke="#f3e9d2" stroke-width="3.5" stroke-linejoin="round"'));
+  const thirdLoaf = v === 0 ? loaf(652, 226, 0.92, "#d98e3f", "#a8641f") : "";
+  const cat = v === 0 ? `
+    <g transform="translate(438 392)">
+      <path d="M26 -6 Q58 -2 54 -34 Q52 -52 38 -54" fill="none"
+        stroke="#7a5c42" stroke-width="11" stroke-linecap="round"/>
+      <path d="M26 -6 Q58 -2 54 -34" fill="none" stroke="#96755a"
+        stroke-width="11" stroke-linecap="round" stroke-dasharray="7 13"/>
+      <ellipse cx="0" cy="-22" rx="34" ry="24" fill="#8a6a4e"/>
+      <path d="M-22 -40 q6 10 2 22 M-6 -45 q6 11 2 24 M10 -44 q6 10 2 22"
+        fill="none" stroke="#6f5238" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="-30" cy="-44" r="19" fill="#96755a"/>
+      <path d="M-46 -56 l-4 -15 14 8 z M-16 -58 l3 -15 11 11 z" fill="#8a6a4e"/>
+      <path d="M-45 -58 l-2 -8 7 4 z M-15 -60 l2 -8 6 6 z" fill="#e8b4a0"/>
+      <path d="M-40 -44 q4 3 8 0 M-24 -44 q4 3 8 0" fill="none"
+        stroke="#3d2c1c" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M-31 -36 q2 2 4 0" fill="none" stroke="#3d2c1c" stroke-width="2.2" stroke-linecap="round"/>
+      <ellipse cx="-12" cy="-2" rx="13" ry="6" fill="#96755a"/>
+      <ellipse cx="16" cy="-2" rx="13" ry="6" fill="#96755a"/>
+    </g>` : `
+    <g fill="rgba(122,92,66,.4)">
+      <ellipse cx="420" cy="390" rx="7" ry="5"/><ellipse cx="446" cy="384" rx="7" ry="5"/>
+      <ellipse cx="470" cy="391" rx="7" ry="5"/>
+    </g>`;
+
+  return `
+  <defs>
+    <linearGradient id="${u}wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6e3c2"/><stop offset="1" stop-color="#ecd3ac"/>
+    </linearGradient>
+    <linearGradient id="${u}sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f9d976"/><stop offset=".55" stop-color="#f6b26b"/>
+      <stop offset="1" stop-color="#e88a5a"/>
+    </linearGradient>
+    <radialGradient id="${u}glow">
+      <stop offset="0" stop-color="#ffe9a8" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="${u}floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b98a5e"/><stop offset="1" stop-color="#96683f"/>
+    </linearGradient>
+    <linearGradient id="${u}counter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7d9b76"/><stop offset="1" stop-color="#5d7d58"/>
+    </linearGradient>
+    <clipPath id="${u}win"><path d="M72 372 V150 Q72 62 182 62 Q292 62 292 150 V372 Z"/></clipPath>
+  </defs>
+
+  <rect width="800" height="560" fill="url(#${u}wall)"/>
+  ${[0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+    `<rect x="${i * 100}" y="0" width="50" height="452" fill="rgba(255,248,230,.16)"/>`).join("")}
+
+  <!-- arched window with the sunrise -->
+  <g clip-path="url(#${u}win)">
+    <rect x="60" y="50" width="244" height="332" fill="url(#${u}sky)"/>
+    ${sun}
+    <path d="M60 318 Q140 272 210 306 Q268 332 304 312 V382 H60 Z" fill="#c97b52"/>
+    <path d="M60 344 Q150 306 230 336 Q278 352 304 340 V382 H60 Z" fill="#a85f3e"/>
+    <path d="M96 150 q10 -9 20 0 q10 -9 20 0 M196 108 q8 -7 16 0 q8 -7 16 0"
+      fill="none" stroke="#8a4f33" stroke-width="3" stroke-linecap="round"/>
+    <rect x="60" y="50" width="244" height="332" fill="rgba(255,214,140,.14)"/>
+  </g>
+  <path d="M72 372 V150 Q72 62 182 62 Q292 62 292 150 V372" fill="none"
+    stroke="#8a6b48" stroke-width="13"/>
+  <line x1="182" y1="66" x2="182" y2="372" stroke="#8a6b48" stroke-width="8"/>
+  <line x1="74" y1="222" x2="290" y2="222" stroke="#8a6b48" stroke-width="8"/>
+  <path d="M52 372 h260 l10 20 H42 z" fill="#a37c52"/>
+  <path d="M52 372 h260 l4 8 H48 z" fill="#c49a68"/>
+  ${leafyPlant(112, 344, 0.72, "#c65b4e", "#6d8f6a")}
+  ${jar(258, 370, 0.8, "#e8ae45", "#8a6b48")}
+
+  ${bunting}
+
+  <!-- wall clock -->
+  <circle cx="350" cy="132" r="47" fill="#8a6b48"/>
+  <circle cx="350" cy="132" r="41" fill="#fff6df"/>
+  ${ticks}${hands}
+  <circle cx="350" cy="132" r="4.5" fill="#4a3826"/>
+
+  <!-- pendant lamp -->
+  <line x1="548" y1="0" x2="548" y2="82" stroke="#6b5138" stroke-width="3.5"/>
+  <circle cx="548" cy="128" r="44" fill="url(#${u}glow)"/>
+  <path d="M518 118 Q548 74 578 118 Z" fill="${lampShade}"/>
+  <path d="M518 118 Q548 74 578 118 L570 118 Q548 86 526 118 Z" fill="rgba(255,255,255,.3)"/>
+  <ellipse cx="548" cy="120" rx="30" ry="6" fill="#f7d774"/>
+  <circle cx="548" cy="128" r="8" fill="#ffe9a8"/>
+
+  <!-- chalkboard menu -->
+  <rect x="644" y="66" width="124" height="138" rx="8" fill="#8a6b48"/>
+  <rect x="654" y="76" width="104" height="118" rx="5" fill="#3c4a42"/>
+  <text x="706" y="102" text-anchor="middle" font-family="Georgia,serif"
+    font-size="17" letter-spacing="3" fill="#f3e9d2">MENU</text>
+  ${chalkDoodle}
+  <path d="M672 162 h68 M680 176 h52" stroke="rgba(243,233,210,.65)"
+    stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- shelves of jars and loaves -->
+  <rect x="452" y="248" width="316" height="12" rx="4" fill="#a37c52"/>
+  <rect x="452" y="248" width="316" height="4" rx="2" fill="#c49a68"/>
+  ${jar(484, 246, 1, "#c65b4e", "#7d4a38")}
+  ${jar(528, 246, 0.9, "#e8ae45", "#8a6b48")}
+  ${loaf(592, 228, 0.92, "#e0a04a", "#b06f24")}
+  ${thirdLoaf}
+  ${loaf(716, 228, 0.92, "#d98e3f", "#a8641f")}
+  <rect x="452" y="338" width="316" height="12" rx="4" fill="#a37c52"/>
+  <rect x="452" y="338" width="316" height="4" rx="2" fill="#c49a68"/>
+  ${jar(486, 336, 0.95, "#6d8f6a", "#4f6b4a")}
+  ${jar(532, 336, 1.05, "#f0d9a8", "#c65b4e")}
+  ${jar(580, 336, 0.85, "#b8574a", "#7d4a38")}
+  ${leafyPlant(648, 300, 0.8, "#7fa6b8", "#5d8a5a")}
+  ${loaf(724, 318, 0.85, "#e6ac55", "#b06f24")}
+
+  <!-- floor and rug -->
+  <rect y="452" width="800" height="108" fill="url(#${u}floor)"/>
+  ${[0, 1, 2, 3].map((i) =>
+    `<line x1="0" y1="${478 + i * 26}" x2="800" y2="${478 + i * 26}"
+      stroke="rgba(90,58,32,.35)" stroke-width="2.5"/>`).join("")}
+  <ellipse cx="196" cy="508" rx="168" ry="34" fill="#c65b4e" opacity=".85"/>
+  <ellipse cx="196" cy="508" rx="138" ry="25" fill="none"
+    stroke="#f3e9d2" stroke-width="3" stroke-dasharray="10 8" opacity=".8"/>
+
+  <!-- counter -->
+  <rect x="372" y="398" width="404" height="122" rx="10" fill="url(#${u}counter)"/>
+  ${[0, 1, 2, 3].map((i) =>
+    `<rect x="${396 + i * 96}" y="424" width="72" height="72" rx="8" fill="none"
+      stroke="rgba(255,248,230,.4)" stroke-width="3.5"/>`).join("")}
+  <rect x="358" y="384" width="432" height="20" rx="8" fill="#a37c52"/>
+  <rect x="358" y="384" width="432" height="7" rx="3.5" fill="#cfa873"/>
+  ${cat}
+
+  <!-- cake stand and baguette basket on the counter -->
+  <g transform="translate(600 384)">
+    <path d="M-6 0 h12 l-3 -16 h-6 z" fill="#8a6b48"/>
+    <ellipse cx="0" cy="-18" rx="56" ry="9" fill="#e8dcc2"/>
+    <ellipse cx="0" cy="-21" rx="56" ry="9" fill="#fff6df"/>
+    ${loaf(-26, -34, 0.62, "#e6ac55", "#b06f24")}
+    ${loaf(24, -34, 0.62, "#d98e3f", "#a8641f")}
+    ${loaf(0, -52, 0.62, "#eeb95f", "#b06f24")}
+    <path d="M-56 -22 Q-54 -78 0 -80 Q54 -78 56 -22" fill="rgba(220,238,244,.34)"
+      stroke="rgba(255,255,255,.75)" stroke-width="2.5"/>
+    <circle cx="0" cy="-84" r="6" fill="#c49a68"/>
+  </g>
+  <g transform="translate(730 384)">
+    <path d="M-16 -58 q4 -34 14 -52 M2 -60 q8 -32 22 -46 M-30 -54 q-2 -30 6 -50"
+      fill="none" stroke="#dfa44e" stroke-width="13" stroke-linecap="round"/>
+    <path d="M-16 -58 q4 -34 14 -52 M2 -60 q8 -32 22 -46"
+      fill="none" stroke="#b06f24" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 12"/>
+    <path d="M-42 -56 h84 l-10 56 h-64 z" fill="#b98a5e"/>
+    <path d="M-42 -56 h84 l-3 16 h-78 z" fill="#96683f"/>
+    <path d="M-36 -26 h72 M-33 -12 h66" stroke="rgba(90,58,32,.4)" stroke-width="3"/>
+  </g>
+  ${sparkle(330, 300, 11, "#f2c14e")}
+  ${sparkle(782, 240, 9, "#f2c14e")}
+  <rect width="800" height="560" fill="rgba(246,168,60,.05)"/>`;
+}
+
+/* =====================================================================
+   ROOM TWO — Greenhouse Rain
+   Differences: rainbow faded · hanging pot repainted · orchid bloomed
+   white · butterfly flown off · snail gone · an extra seedling pot ·
+   watering can repainted
+   ===================================================================== */
+function fernFrond(x, y, len, bend, color) {
+  let leaflets = "";
+  for (let i = 1; i <= 7; i++) {
+    const t = i / 8;
+    const px = x + bend * t * t;
+    const py = y - len * t;
+    const s = 26 * (1 - t * 0.72);
+    leaflets += `<path d="M${px} ${py} q ${-s} ${-s * 0.32} ${-s * 1.25} ${s * 0.18}"
+        fill="none" stroke="${color}" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M${px} ${py} q ${s} ${-s * 0.32} ${s * 1.25} ${s * 0.18}"
+        fill="none" stroke="${color}" stroke-width="4.5" stroke-linecap="round"/>`;
+  }
+  return `<path d="M${x} ${y} Q ${x + bend * 0.4} ${y - len * 0.6} ${x + bend} ${y - len}"
+    fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>${leaflets}`;
+}
+function orchidFlower(x, y, s, petal, heart) {
+  let petals = "";
+  for (let i = 0; i < 5; i++) {
+    const a = (i * 72 - 90) * Math.PI / 180;
+    petals += `<ellipse cx="${x + 15 * s * Math.cos(a)}" cy="${y + 15 * s * Math.sin(a)}"
+      rx="${14 * s}" ry="${10 * s}" fill="${petal}"
+      transform="rotate(${i * 72 - 90} ${x + 15 * s * Math.cos(a)} ${y + 15 * s * Math.sin(a)})"/>`;
+  }
+  return `${petals}<circle cx="${x}" cy="${y}" r="${6.5 * s}" fill="${heart}"/>
+    <circle cx="${x}" cy="${y}" r="${2.6 * s}" fill="#fff6df"/>`;
+}
+function drawGreenhouse(v, u) {
+  const rainbow = v === 0 ? `
+    <g fill="none" stroke-linecap="round" opacity=".55">
+      <path d="M238 252 Q400 40 562 252" stroke="#e88a7a" stroke-width="13"/>
+      <path d="M256 252 Q400 66 544 252" stroke="#f2c14e" stroke-width="13"/>
+      <path d="M274 252 Q400 92 526 252" stroke="#8fbc8a" stroke-width="13"/>
+      <path d="M292 252 Q400 118 508 252" stroke="#7fa6b8" stroke-width="13"/>
+    </g>` : "";
+  const hangPot = pick(v, "#c1664a", "#e0a83c");
+  const orchidPetal = pick(v, "#e58bb1", "#fdf6ec");
+  const orchidHeart = pick(v, "#a83e6e", "#e8a34c");
+  const butterfly = v === 0 ? `
+    <g transform="translate(614 166) rotate(-14)">
+      <ellipse cx="-17" cy="-13" rx="19" ry="13" fill="#7fa6d8" transform="rotate(-32 -17 -13)"/>
+      <ellipse cx="17" cy="-13" rx="19" ry="13" fill="#7fa6d8" transform="rotate(32 17 -13)"/>
+      <ellipse cx="-14" cy="11" rx="14" ry="10" fill="#a8c4e8" transform="rotate(28 -14 11)"/>
+      <ellipse cx="14" cy="11" rx="14" ry="10" fill="#a8c4e8" transform="rotate(-28 14 11)"/>
+      <circle cx="-18" cy="-14" r="4.5" fill="#fdf6ec"/><circle cx="18" cy="-14" r="4.5" fill="#fdf6ec"/>
+      <ellipse cx="0" cy="0" rx="4.5" ry="17" fill="#3c4a5a"/>
+      <path d="M0 -16 q-10 -12 -18 -13 M0 -16 q10 -12 18 -13" fill="none"
+        stroke="#3c4a5a" stroke-width="2.4" stroke-linecap="round"/>
+    </g>` : "";
+  const snail = v === 0 ? `
+    <g transform="translate(172 448)">
+      <path d="M-30 14 Q-34 2 -16 0 L22 -2 Q38 -2 40 6 Q41 14 30 14 Z" fill="#cbb98a"/>
+      <path d="M30 -2 q8 -16 16 -18 M40 -3 q12 -12 20 -12" fill="none"
+        stroke="#cbb98a" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="47" cy="-21" r="3.6" fill="#5d4c3a"/><circle cx="61" cy="-16" r="3.6" fill="#5d4c3a"/>
+      <circle cx="-8" cy="-16" r="24" fill="#b8574a"/>
+      <path d="M-8 -16 m-15 0 a15 15 0 1 1 15 15 a9 9 0 1 0 -9 -9 a4.5 4.5 0 1 1 4.5 4.5"
+        fill="none" stroke="#7d3527" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M-28 -30 a24 24 0 0 1 22 -9" fill="none" stroke="#e8a08a"
+        stroke-width="4" stroke-linecap="round"/>
+    </g>` : "";
+  const extraPot = v === 1 ? leafyPlant(440, 452, 0.78, "#c1664a", "#7fae72") : "";
+  const canBody = pick(v, "#4f8a8b", "#c65b4e");
+  const canDark = pick(v, "#38686a", "#9c4238");
+
+  let rain = "";
+  const drops = [[90, 70], [150, 180], [215, 60], [300, 140], [368, 52], [440, 120],
+    [512, 66], [586, 150], [660, 58], [728, 130], [120, 300], [700, 290],
+    [255, 250], [545, 240], [405, 210], [760, 210], [60, 210], [640, 330]];
+  for (const [x, y] of drops) {
+    rain += `<line x1="${x}" y1="${y}" x2="${x - 9}" y2="${y + 30}"
+      stroke="rgba(230,244,248,.5)" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  let panes = "";
+  for (let i = 0; i <= 6; i++) {
+    panes += `<line x1="${i * 133}" y1="0" x2="${i * 133 - 60}" y2="470"
+      stroke="rgba(46,74,64,.4)" stroke-width="5"/>`;
+  }
+  panes += `<path d="M0 118 H800 M0 248 H800 M0 372 H800"
+    stroke="rgba(46,74,64,.32)" stroke-width="5" fill="none"/>`;
+
+  return `
+  <defs>
+    <linearGradient id="${u}glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cfe4da"/><stop offset=".6" stop-color="#a9c8b4"/>
+      <stop offset="1" stop-color="#84ab90"/>
+    </linearGradient>
+    <linearGradient id="${u}ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7d9b76"/><stop offset="1" stop-color="#57754f"/>
+    </linearGradient>
+    <radialGradient id="${u}mist">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="800" height="560" fill="url(#${u}glass)"/>
+  <!-- soft trees beyond the glass -->
+  <g fill="#6d9779" opacity=".55">
+    <circle cx="96" cy="330" r="86"/><circle cx="238" cy="368" r="66"/>
+    <circle cx="690" cy="336" r="92"/><circle cx="560" cy="382" r="58"/>
+    <circle cx="400" cy="398" r="70"/>
+  </g>
+  <g fill="#557d63" opacity=".5">
+    <circle cx="150" cy="392" r="62"/><circle cx="640" cy="404" r="66"/>
+    <circle cx="330" cy="420" r="52"/>
+  </g>
+  ${rainbow}
+  ${panes}
+  ${rain}
+  <ellipse cx="400" cy="96" rx="330" ry="80" fill="url(#${u}mist)"/>
+
+  <!-- hanging plants -->
+  <line x1="104" y1="0" x2="104" y2="86" stroke="#4a5d50" stroke-width="3"/>
+  ${leafyPlant(104, 92, 0.95, "#7d5a8a", "#5d8a5a")}
+  <path d="M84 118 q-8 44 6 74 M124 118 q10 40 -4 68" fill="none"
+    stroke="#5d8a5a" stroke-width="4" stroke-linecap="round"/>
+  <line x1="692" y1="0" x2="692" y2="92" stroke="#4a5d50" stroke-width="3"/>
+  ${leafyPlant(692, 98, 1.0, hangPot, "#4f7d52")}
+  <path d="M668 126 q-10 46 4 78 M716 126 q12 42 -2 72" fill="none"
+    stroke="#4f7d52" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- ground, stones, puddle -->
+  <rect y="462" width="800" height="98" fill="url(#${u}ground)"/>
+  <ellipse cx="400" cy="470" rx="430" ry="20" fill="#8fae84"/>
+  <ellipse cx="292" cy="518" rx="118" ry="20" fill="#b9d4d8"/>
+  <ellipse cx="292" cy="514" rx="92" ry="14" fill="#d3e6e8"/>
+  <path d="M226 514 q30 -6 62 0 M300 524 q26 -5 52 0" fill="none"
+    stroke="rgba(255,255,255,.8)" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="560" cy="526" rx="54" ry="13" fill="#9db09a"/>
+  <ellipse cx="660" cy="508" rx="44" ry="11" fill="#aebfa9"/>
+  <ellipse cx="96" cy="528" rx="58" ry="13" fill="#9db09a"/>
+
+  <!-- monstera, left -->
+  <g transform="translate(128 462)">
+    <path d="M0 0 Q-6 -90 -34 -150 M0 0 Q2 -104 22 -168 M0 0 Q-26 -70 -72 -104"
+      fill="none" stroke="#3f6b45" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-34 -150 Q-104 -196 -96 -262 Q-88 -316 -26 -310 Q38 -304 34 -240
+             Q30 -176 -34 -150 Z" fill="#4f8a58"/>
+    <path d="M-34 -150 Q-104 -196 -96 -262 Q-88 -316 -26 -310 Q10 -306 24 -272
+             Q-30 -262 -52 -196 Q-48 -168 -34 -150 Z" fill="#5d9c66"/>
+    <path d="M-86 -252 l34 12 M-82 -214 l36 6 M20 -268 l-32 16 M26 -224 l-34 8"
+      stroke="#a9c8b4" stroke-width="7" stroke-linecap="round"/>
+    <path d="M22 -168 Q84 -206 128 -176 Q162 -152 140 -104 Q116 -58 58 -76
+             Q8 -92 22 -168 Z" fill="#457c4e"/>
+    <path d="M118 -168 l-30 20 M132 -132 l-36 10 M52 -84 l8 -34" stroke="#a9c8b4"
+      stroke-width="6" stroke-linecap="round"/>
+    <path d="M-72 -104 Q-132 -118 -146 -72 Q-156 -32 -108 -18 Q-62 -6 -52 -52
+             Q-46 -92 -72 -104 Z" fill="#5d9c66"/>
+    <path d="M-38 0 h76 l-9 58 h-58 z" fill="#c1664a"/>
+    <rect x="-44" y="-10" width="88" height="16" rx="6" fill="#a8543a"/>
+  </g>
+  ${snail}
+
+  <!-- orchid on its stand -->
+  <g transform="translate(268 462)">
+    <path d="M-34 0 h68 l-8 14 h-52 z" fill="#6b5138"/>
+    <rect x="-5" y="-96" width="10" height="84" fill="#8a6b48"/>
+    <path d="M-44 -96 h88 l-8 12 h-72 z" fill="#a37c52"/>
+    <path d="M0 -160 Q-6 -216 22 -258" fill="none" stroke="#4f7d52" stroke-width="4.5"/>
+    <path d="M-4 -164 Q-40 -196 -66 -188 Q-40 -160 -6 -156 Z" fill="#5d9c66"/>
+    <path d="M4 -164 Q38 -200 64 -192 Q40 -160 6 -156 Z" fill="#4f8a58"/>
+    <path d="M-30 -138 h60 l-8 44 h-44 z" fill="#7fa6b8"/>
+    <rect x="-34" y="-146" width="68" height="13" rx="5" fill="#5d8698"/>
+    ${orchidFlower(26, -262, 1.15, orchidPetal, orchidHeart)}
+    ${orchidFlower(-6, -238, 0.95, orchidPetal, orchidHeart)}
+    ${orchidFlower(46, -226, 0.85, orchidPetal, orchidHeart)}
+    <circle cx="58" cy="-252" r="8" fill="${orchidPetal}"/>
+  </g>
+
+  <!-- fern in a tall pot, right -->
+  <g transform="translate(724 466)">
+    ${fernFrond(0, -56, 150, -66, "#4f8a58")}
+    ${fernFrond(0, -56, 176, -18, "#5d9c66")}
+    ${fernFrond(0, -56, 164, 34, "#457c4e")}
+    ${fernFrond(0, -56, 128, 72, "#5d9c66")}
+    <path d="M-36 -58 h72 l-10 70 h-52 z" fill="#8a6b9e"/>
+    <rect x="-41" y="-68" width="82" height="15" rx="6" fill="#705384"/>
+  </g>
+
+  <!-- row of small pots -->
+  ${leafyPlant(386, 446, 0.82, "#e0a83c", "#6d9c5f")}
+  ${extraPot}
+  ${leafyPlant(498, 450, 0.72, "#7fa6b8", "#5d8a5a")}
+
+  <!-- watering can -->
+  <g transform="translate(574 462)">
+    <path d="M-24 -34 L-78 -66 L-88 -50 L-36 -14 Z" fill="${canDark}"/>
+    <ellipse cx="-86" cy="-58" rx="13" ry="9" fill="${canBody}"
+      transform="rotate(38 -86 -58)"/>
+    <path d="M-40 -52 h76 q14 0 14 16 v34 q0 14 -14 14 h-76 q-14 0 -14 -14 v-34
+             q0 -16 14 -16z" fill="${canBody}"/>
+    <path d="M-40 -52 h76 q14 0 14 16 h-104 q0 -16 14 -16z" fill="rgba(255,255,255,.28)"/>
+    <path d="M50 -44 q40 6 34 34 q-5 24 -34 22" fill="none"
+      stroke="${canDark}" stroke-width="9" stroke-linecap="round"/>
+    <path d="M-18 -52 q20 -22 42 0" fill="none" stroke="${canDark}"
+      stroke-width="8" stroke-linecap="round"/>
+    <circle cx="-2" cy="-24" r="11" fill="rgba(255,248,230,.5)"/>
+    <path d="M-92 -38 q-4 12 2 20 M-78 -34 q-2 12 4 18" fill="none"
+      stroke="#9fc6d4" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  ${butterfly}
+  ${sparkle(478, 150, 10, "#ffffff")}
+  ${sparkle(196, 120, 8, "#ffffff")}
+  <rect width="800" height="560" fill="rgba(120,170,150,.05)"/>`;
+}
+
+/* =====================================================================
+   ROOM THREE — The Observatory
+   Differences: moon waxed full · a new star in the constellation ·
+   Saturn lost its rings · the owl blinked · telescope re-aimed ·
+   one more book on the stack · the tea went cold
+   ===================================================================== */
+function book(x, y, w, h, cover, tilt) {
+  return `<g transform="translate(${x} ${y}) rotate(${tilt || 0})">
+    <rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="4" fill="${cover}"/>
+    <rect x="${-w / 2}" y="${-h}" width="10" height="${h}" rx="4" fill="rgba(0,0,0,.22)"/>
+    <rect x="${-w / 2 + 16}" y="${-h + 6}" width="${w - 30}" height="4" rx="2"
+      fill="rgba(255,240,205,.65)"/>
+    <rect x="${-w / 2 + 16}" y="${-11}" width="${w - 44}" height="4" rx="2"
+      fill="rgba(255,240,205,.45)"/>
+  </g>`;
+}
+function drawObservatory(v, u) {
+  const moon = pick(v,
+    `<circle cx="206" cy="136" r="34" fill="#f3e5bd"/>
+     <circle cx="226" cy="124" r="30" fill="#1d2748"/>
+     <path d="M182 112 a34 34 0 0 0 6 50" fill="none" stroke="#fff3d0"
+       stroke-width="3" stroke-linecap="round" opacity=".8"/>`,
+    `<circle cx="206" cy="136" r="34" fill="#f7ecc8"/>
+     <circle cx="192" cy="124" r="7" fill="#e3d3a4"/>
+     <circle cx="218" cy="148" r="5.5" fill="#e3d3a4"/>
+     <circle cx="206" cy="158" r="4" fill="#e3d3a4"/>
+     <circle cx="222" cy="120" r="3.6" fill="#e3d3a4"/>`);
+  const newStar = v === 1 ? `
+    ${sparkle(372, 196, 15, "#ffe9a8")}
+    <circle cx="372" cy="196" r="4" fill="#fff8ea"/>` : "";
+  const rings = v === 0 ? `
+    <ellipse cx="452" cy="150" rx="52" ry="14" fill="none"
+      stroke="#e8c98a" stroke-width="6" transform="rotate(-16 452 150)"/>
+    <ellipse cx="452" cy="150" rx="66" ry="18" fill="none"
+      stroke="rgba(232,201,138,.55)" stroke-width="3.5" transform="rotate(-16 452 150)"/>` : "";
+  const owlEyes = pick(v,
+    `<circle cx="-13" cy="-6" r="8.5" fill="#fff6df"/><circle cx="13" cy="-6" r="8.5" fill="#fff6df"/>
+     <circle cx="-13" cy="-6" r="4" fill="#2b2118"/><circle cx="13" cy="-6" r="4" fill="#2b2118"/>
+     <circle cx="-11.5" cy="-7.5" r="1.4" fill="#fff"/><circle cx="14.5" cy="-7.5" r="1.4" fill="#fff"/>`,
+    `<path d="M-21 -6 q8 6 16 0 M5 -6 q8 6 16 0" fill="none"
+       stroke="#f3e5bd" stroke-width="3.4" stroke-linecap="round"/>`);
+  const scopeTilt = pick(v, -30, -13);
+  const extraBook = v === 1 ? book(158, 402, 104, 24, "#4f8a8b", -2) : "";
+  const steam = v === 0 ? `
+    <path d="M-8 -46 q-8 -14 0 -26 q8 -12 0 -24 M10 -46 q-8 -14 0 -26 q8 -12 0 -24"
+      fill="none" stroke="rgba(243,233,210,.85)" stroke-width="4" stroke-linecap="round"/>` : "";
+
+  const starField = [[120, 250, 3], [168, 330, 2.4], [262, 92, 2.6], [300, 300, 3],
+    [398, 96, 2.4], [486, 250, 2.8], [428, 330, 2.2], [240, 210, 2],
+    [340, 250, 2.2], [150, 180, 2], [500, 170, 2.2], [292, 372, 2.4]];
+  const stars = starField.map(([x, y, r]) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="#f7ecc8" opacity=".85"/>`).join("");
+  const constellation = `
+    <path d="M318 128 L352 104 L388 122 L420 96" fill="none"
+      stroke="rgba(247,236,200,.55)" stroke-width="2" stroke-dasharray="5 6"/>
+    ${sparkle(318, 128, 10, "#f7ecc8")}${sparkle(352, 104, 12, "#ffe9a8")}
+    ${sparkle(388, 122, 10, "#f7ecc8")}${sparkle(420, 96, 11, "#f7ecc8")}
+    ${newStar}`;
+  let bulbs = `<path d="M-6 44 Q 200 96 406 52 Q 612 10 806 58" fill="none"
+    stroke="rgba(20,16,34,.7)" stroke-width="2.5"/>`;
+  for (let i = 0; i < 11; i++) {
+    const x = 36 + i * 72;
+    const y = 52 + Math.sin(i * 1.15) * 16;
+    bulbs += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 12}" stroke="rgba(20,16,34,.7)" stroke-width="2.5"/>
+      <circle cx="${x}" cy="${y + 20}" r="15" fill="url(#${u}bulb)"/>
+      <circle cx="${x}" cy="${y + 20}" r="6.5" fill="#ffd98a"/>`;
+  }
+
+  return `
+  <defs>
+    <linearGradient id="${u}wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e3358"/><stop offset="1" stop-color="#1d2138"/>
+    </linearGradient>
+    <radialGradient id="${u}sky" cx=".42" cy=".34" r=".95">
+      <stop offset="0" stop-color="#2c3a68"/><stop offset=".62" stop-color="#1d2748"/>
+      <stop offset="1" stop-color="#131a33"/>
+    </radialGradient>
+    <radialGradient id="${u}bulb">
+      <stop offset="0" stop-color="#ffd98a" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="${u}floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a3a56"/><stop offset="1" stop-color="#332741"/>
+    </linearGradient>
+    <linearGradient id="${u}brass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8c98a"/><stop offset=".5" stop-color="#c49a4a"/>
+      <stop offset="1" stop-color="#9c742f"/>
+    </linearGradient>
+    <clipPath id="${u}port"><circle cx="322" cy="238" r="196"/></clipPath>
+  </defs>
+
+  <rect width="800" height="560" fill="url(#${u}wall)"/>
+  ${[0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+    `<rect x="${i * 100}" y="0" width="50" height="470" fill="rgba(255,255,255,.03)"/>`).join("")}
+
+  <!-- the great round window -->
+  <circle cx="322" cy="238" r="212" fill="#171c31"/>
+  <g clip-path="url(#${u}port)">
+    <circle cx="322" cy="238" r="196" fill="url(#${u}sky)"/>
+    ${stars}
+    ${moon}
+    ${constellation}
+    <circle cx="452" cy="150" r="27" fill="#e0b878"/>
+    <path d="M428 138 q24 -10 48 0 M426 156 q26 10 52 0" fill="none"
+      stroke="#c49a5a" stroke-width="5" stroke-linecap="round"/>
+    ${rings}
+    <path d="M110 420 Q240 356 380 398 Q480 428 540 402 V440 H110 Z" fill="#141a30"/>
+    <path d="M150 402 l14 -34 14 34 M196 410 l11 -26 11 26 M452 404 l13 -30 13 30"
+      fill="#0e1326"/>
+    <circle cx="322" cy="238" r="196" fill="rgba(140,170,255,.05)"/>
+  </g>
+  <circle cx="322" cy="238" r="203" fill="none" stroke="#8a6b48" stroke-width="15"/>
+  <circle cx="322" cy="238" r="203" fill="none" stroke="#c49a68" stroke-width="3"
+    stroke-dasharray="4 26"/>
+  <line x1="322" y1="42" x2="322" y2="434" stroke="rgba(138,107,72,.55)" stroke-width="6"/>
+  <line x1="126" y1="238" x2="518" y2="238" stroke="rgba(138,107,72,.55)" stroke-width="6"/>
+
+  ${bulbs}
+
+  <!-- star charts pinned right -->
+  <g transform="translate(636 150) rotate(3)">
+    <rect x="-58" y="-44" width="116" height="88" rx="5" fill="#efe2cd"/>
+    <circle cx="-24" cy="-12" r="19" fill="none" stroke="#7a6a9e" stroke-width="2.5"/>
+    <circle cx="-24" cy="-12" r="11" fill="none" stroke="#7a6a9e" stroke-width="2"/>
+    <path d="M8 -26 L26 -8 L44 -20 M8 14 h40 M8 26 h28" stroke="#9a8ab8"
+      stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    ${sparkle(26, -8, 7, "#c49a4a")}
+    <circle cx="0" cy="-44" r="5" fill="#c65b4e"/>
+  </g>
+  <g transform="translate(742 238) rotate(-4)">
+    <rect x="-44" y="-58" width="88" height="116" rx="5" fill="#e6d7ba"/>
+    <path d="M-28 34 Q0 -44 28 34" fill="none" stroke="#7a6a9e" stroke-width="2.5"/>
+    <circle cx="0" cy="-6" r="6" fill="#c49a4a"/>
+    <path d="M-28 44 h56 M-20 54 h40" stroke="#9a8ab8" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="0" cy="-58" r="5" fill="#4f8a8b"/>
+  </g>
+
+  <!-- floor and rug -->
+  <rect y="470" width="800" height="90" fill="url(#${u}floor)"/>
+  ${[0, 1, 2].map((i) =>
+    `<line x1="0" y1="${496 + i * 26}" x2="800" y2="${496 + i * 26}"
+      stroke="rgba(0,0,0,.28)" stroke-width="2.5"/>`).join("")}
+  <ellipse cx="396" cy="522" rx="252" ry="30" fill="#3b4370"/>
+  <ellipse cx="396" cy="522" rx="216" ry="22" fill="none"
+    stroke="#c49a4a" stroke-width="2.5" stroke-dasharray="3 9"/>
+  ${sparkle(300, 520, 8, "#e8c98a")}${sparkle(492, 522, 8, "#e8c98a")}
+
+  <!-- stack of atlases -->
+  ${book(160, 500, 138, 30, "#7a4a5e", 1)}
+  ${book(156, 470, 124, 27, "#3c5a7a", -1.5)}
+  ${book(160, 443, 112, 25, "#8a6b3a", 1)}
+  ${book(158, 418, 100, 23, "#5d4a7a", -1)}
+  ${extraBook}
+  <g transform="translate(160 ${v === 1 ? 356 : 382})">
+    <circle r="21" fill="#4f7d9e"/>
+    <path d="M-16 -12 q12 -8 22 2 q-6 10 -20 6 z M2 8 q14 -4 18 8 q-10 8 -20 2 z"
+      fill="#7fae72"/>
+    <path d="M-21 0 a21 21 0 0 0 42 0" fill="none" stroke="#c49a4a" stroke-width="3"/>
+    <path d="M0 21 v10 M-14 34 h28" stroke="#8a6b48" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- telescope on its tripod -->
+  <g transform="translate(436 428)">
+    <path d="M0 -34 L-58 74 M0 -34 L6 76 M0 -34 L62 72" stroke="#6b5138"
+      stroke-width="9" stroke-linecap="round"/>
+    <circle cx="0" cy="-38" r="15" fill="#8a6b48"/>
+    <circle cx="0" cy="-38" r="7" fill="#c49a68"/>
+    <g transform="rotate(${scopeTilt} 0 -44)">
+      <rect x="-118" y="-62" width="196" height="36" rx="17" fill="url(#${u}brass)"/>
+      <rect x="-118" y="-62" width="196" height="12" rx="6" fill="rgba(255,246,220,.5)"/>
+      <rect x="52" y="-66" width="34" height="44" rx="9" fill="#8a5f2a"/>
+      <ellipse cx="88" cy="-44" rx="7" ry="19" fill="#bfe0ea"/>
+      <ellipse cx="88" cy="-44" rx="3.5" ry="12" fill="#e8f6fa"/>
+      <rect x="-142" y="-54" width="28" height="20" rx="7" fill="#5d4a3a"/>
+      <rect x="-34" y="-68" width="13" height="48" rx="5" fill="#7d5a30"/>
+      <rect x="22" y="-68" width="13" height="48" rx="5" fill="#7d5a30"/>
+      <rect x="-96" y="-84" width="72" height="13" rx="6" fill="#a37c3a"/>
+      <circle cx="-24" cy="-77" r="8" fill="#8a5f2a"/>
+    </g>
+  </g>
+
+  <!-- desk with charts and tea -->
+  <rect x="540" y="452" width="238" height="16" rx="6" fill="#6b5138"/>
+  <rect x="556" y="468" width="14" height="58" fill="#543f2c"/>
+  <rect x="748" y="468" width="14" height="58" fill="#543f2c"/>
+  <g transform="translate(648 450) rotate(-3)">
+    <rect x="-72" y="-8" width="144" height="10" rx="3" fill="#efe2cd"/>
+    <path d="M-56 -3 q28 -4 56 0 q28 4 56 0" fill="none" stroke="#9a8ab8" stroke-width="2.5"/>
+    ${sparkle(-30, -4, 6, "#c49a4a")}${sparkle(34, -4, 6, "#c49a4a")}
+  </g>
+  <g transform="translate(572 452)">
+    ${steam}
+    <path d="M-21 -34 h42 l-5 34 h-32 z" fill="#c65b4e"/>
+    <path d="M21 -28 q20 2 16 15 q-3 12 -19 11" fill="none"
+      stroke="#c65b4e" stroke-width="6.5" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-34" rx="21" ry="5" fill="#7a3b2e"/>
+    ${star(0, -16, 9, "#f3e5bd", 0.95)}
+  </g>
+  <g transform="translate(736 452)">
+    <line x1="0" y1="0" x2="-16" y2="-52" stroke="#8a6b48" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="-22" cy="-58" r="30" fill="url(#${u}bulb)"/>
+    <path d="M-44 -44 Q-22 -80 0 -44 Z" fill="#4f8a8b"/>
+    <ellipse cx="-22" cy="-43" rx="22" ry="5" fill="#f7d774"/>
+  </g>
+
+  <!-- the owl on its perch -->
+  <g transform="translate(692 330)">
+    <path d="M-52 44 Q0 30 54 42" fill="none" stroke="#6b5138"
+      stroke-width="10" stroke-linecap="round"/>
+    <path d="M30 38 q16 -12 30 -10 M-34 40 q-14 -10 -26 -8" fill="none"
+      stroke="#6b5138" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-6" rx="37" ry="46" fill="#7a5c8a"/>
+    <ellipse cx="0" cy="8" rx="25" ry="32" fill="#a88ab8"/>
+    <path d="M-14 -2 q7 6 14 0 q7 6 14 0 M-14 14 q7 6 14 0 q7 6 14 0"
+      fill="none" stroke="#7a5c8a" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-34 -22 Q-48 12 -30 34 Q-22 6 -26 -18 Z" fill="#5d4470"/>
+    <path d="M34 -22 Q48 12 30 34 Q22 6 26 -18 Z" fill="#5d4470"/>
+    <path d="M-30 -44 l-8 -18 20 8 z M30 -44 l8 -18 -20 8 z" fill="#5d4470"/>
+    <circle cx="0" cy="-34" r="27" fill="#8a6a9e"/>
+    ${owlEyes}
+    <path d="M-5 -22 h10 l-5 8 z" fill="#e8a34c"/>
+    <path d="M-14 40 v8 M-19 48 h10 M14 40 v8 M9 48 h10" stroke="#e8a34c"
+      stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <rect width="800" height="560" fill="rgba(90,110,200,.04)"/>`;
+}
+
+/* ---------------- level table ----------------
+   x, y, r: where the change sits (in the 800×560 scene) and how
+   generous the click target is. `spots` lists extra centres for
+   changes that moved, so either position counts.               */
+const LEVELS = [
+  {
+    name: "Bakery at Dawn",
+    sub: "first light, warm bread",
+    cap: "06:05 · shutters just up",
+    par: 90,
+    draw: drawBakery,
+    diffs: [
+      { x: 170, y: 208, r: 62, spots: [[148, 258], [192, 158]],
+        label: "The sun climbed", note: "it was barely over the hills; now it is well up" },
+      { x: 558, y: 76, r: 36,
+        label: "A bunting flag vanished", note: "the middle flag slipped off its string" },
+      { x: 350, y: 132, r: 48,
+        label: "The clock jumped ahead", note: "from just past six to twenty to eight" },
+      { x: 548, y: 104, r: 42,
+        label: "The pendant lamp was repainted", note: "amber before, deep teal after" },
+      { x: 706, y: 126, r: 42,
+        label: "The chalk doodle changed", note: "a croissant became a star" },
+      { x: 652, y: 226, r: 44,
+        label: "A loaf was taken", note: "the middle loaf on the top shelf is gone" },
+      { x: 438, y: 352, r: 52,
+        label: "The cat wandered off", note: "only three paw prints remain on the counter" },
+    ],
+  },
+  {
+    name: "Greenhouse Rain",
+    sub: "after the shower, everything dripping",
+    cap: "the glass still beaded with rain",
+    par: 110,
+    draw: drawGreenhouse,
+    diffs: [
+      { x: 400, y: 130, r: 58, spots: [[300, 170], [400, 108], [500, 170]],
+        label: "The rainbow faded", note: "four soft bands, gone with the shower" },
+      { x: 692, y: 128, r: 46,
+        label: "The hanging pot was repainted", note: "terracotta before, marigold after" },
+      { x: 282, y: 222, r: 56, spots: [[294, 200], [262, 224], [314, 236]],
+        label: "The orchid bloomed white", note: "pink petals turned to fresh cream" },
+      { x: 614, y: 166, r: 46,
+        label: "The butterfly flew off", note: "it was resting by the fern" },
+      { x: 178, y: 436, r: 50,
+        label: "The snail moved on", note: "slowly, but it got there in the end" },
+      { x: 440, y: 432, r: 46,
+        label: "A seedling pot appeared", note: "someone set out one more small pot" },
+      { x: 574, y: 428, r: 58, spots: [[520, 412], [574, 430], [624, 432]],
+        label: "The watering can was repainted", note: "pond-teal before, poppy red after" },
+    ],
+  },
+  {
+    name: "The Observatory",
+    sub: "charts, tea, and a patient owl",
+    cap: "somewhere past midnight",
+    par: 130,
+    draw: drawObservatory,
+    diffs: [
+      { x: 206, y: 136, r: 50,
+        label: "The moon waxed full", note: "a crescent filled out into a round moon" },
+      { x: 372, y: 196, r: 42,
+        label: "A new star appeared", note: "one more point of light in the constellation" },
+      { x: 452, y: 150, r: 58, spots: [[410, 162], [452, 150], [494, 138]],
+        label: "Saturn lost its rings", note: "the planet sits bare in the window" },
+      { x: 692, y: 296, r: 44,
+        label: "The owl blinked", note: "wide awake before, eyes gently shut after" },
+      { x: 402, y: 396, r: 62, spots: [[290, 440], [402, 396], [500, 356]],
+        label: "The telescope was re-aimed", note: "its brass tube tilts at a shallower angle" },
+      { x: 158, y: 390, r: 50,
+        label: "One more atlas on the stack", note: "a teal volume joined the pile" },
+      { x: 572, y: 402, r: 48, spots: [[572, 386], [572, 424]],
+        label: "The tea went cold", note: "the curls of steam have stopped rising" },
+    ],
+  },
+];
+
+/* ---------------- sound (synthesized, no files) ---------------- */
+const Sound = {
+  ctx: null,
+  muted: false,
+  ensure() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+    return this.ctx;
+  },
+  tone(freq, at, dur, type, gain) {
+    const ctx = this.ensure();
+    if (!ctx || this.muted) return;
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    const t = ctx.currentTime + at;
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    amp.gain.setValueAtTime(0.0001, t);
+    amp.gain.exponentialRampToValueAtTime(gain || 0.14, t + 0.02);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(amp).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  },
+  found(streak) {
+    const base = 660 + Math.min(streak, 6) * 60;
+    this.tone(base, 0, 0.22, "sine", 0.15);
+    this.tone(base * 1.5, 0.09, 0.3, "sine", 0.13);
+  },
+  miss() { this.tone(196, 0, 0.24, "triangle", 0.12); this.tone(147, 0.07, 0.3, "triangle", 0.1); },
+  hint() { this.tone(880, 0, 0.18, "sine", 0.1); this.tone(1174, 0.1, 0.24, "sine", 0.09); },
+  clear() {
+    [523, 659, 784, 1046].forEach((f, i) => this.tone(f, i * 0.13, 0.42, "sine", 0.14));
+  },
+  fanfare() {
+    [392, 523, 659, 784, 1046, 1318].forEach((f, i) =>
+      this.tone(f, i * 0.15, 0.55, "triangle", 0.14));
+  },
+};
+
+/* ---------------- game state ---------------- */
+const state = {
+  level: 0,
+  score: 0,
+  streak: 0,
+  bestStreak: 0,
+  hintsLeft: 3,
+  hintsUsed: 0,
+  misses: 0,
+  found: new Set(),
+  playing: false,
+  levelStart: 0,
+  levelElapsed: 0,
+  totalTime: 0,
+  timerId: null,
+  levelPoints: 0,
+  levelMisses: 0,
+  revealed: false,
+  perLevel: [],
+};
+const boxes = [$("boxA"), $("boxB")];
+const reticles = boxes.map(() => {
+  const el = document.createElement("div");
+  el.className = "reticle";
+  return el;
+});
+const cursor = { x: W / 2, y: H / 2 };
+
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+function setMessage(html) { $("message").innerHTML = html; }
+
+function renderDots() {
+  const dots = $("dots");
+  dots.innerHTML = "";
+  for (let i = 0; i < 7; i++) {
+    const d = document.createElement("span");
+    d.className = "dot" + (i < state.found.size ? " found" : "");
+    dots.appendChild(d);
+  }
+  $("foundCount").textContent = state.found.size;
+  const total = state.level * 7 + state.found.size;
+  $("progressFill").style.width = (total / 21 * 100) + "%";
+}
+function renderHud() {
+  $("scoreVal").textContent = state.score;
+  $("streakVal").innerHTML = state.streak >= 2
+    ? `streak <span class="streak-flame">×${state.streak} — bonus growing</span>`
+    : `streak ×${state.streak}`;
+  $("hintCount").textContent = `(${state.hintsLeft} left · −50)`;
+  $("hintBtn").disabled = !state.playing || state.hintsLeft <= 0 ||
+    state.found.size >= 7;
+  renderDots();
+}
+
+function sceneSvg(level, variant, uid) {
+  return `<svg viewBox="0 0 ${W} ${H}" role="img"
+    aria-label="${level.name}, ${variant === 0 ? "before" : "after"} picture"
+    preserveAspectRatio="xMidYMid meet">${level.draw(variant, uid)}</svg>`;
+}
+
+function loadLevel(index) {
+  state.level = index;
+  state.found = new Set();
+  state.streak = 0;
+  state.levelPoints = 0;
+  state.levelMisses = 0;
+  state.levelElapsed = 0;
+  state.revealed = false;
+  const level = LEVELS[index];
+  $("roomLabel").textContent = `Room ${index + 1} of 3`;
+  $("roomName").textContent = level.name;
+  $("roomSub").textContent = " — " + level.sub;
+  $("capA").textContent = level.cap;
+  $("capB").textContent = "a moment later…";
+  $("parVal").textContent = "par " + fmtTime(level.par);
+  boxes.forEach((box, i) => {
+    box.innerHTML = sceneSvg(level, i, i === 0 ? "a" : "b");
+    box.classList.remove("kb", "shake");
+    box.appendChild(reticles[i]);
+  });
+  cursor.x = W / 2; cursor.y = H / 2;
+  placeReticles();
+  setMessage(`<b>${level.name}.</b> Seven things changed between the two drawings.`);
+  renderHud();
+  state.levelStart = performance.now();
+  state.playing = true;
+  startTimer();
+  renderHud();
+}
+
+function startTimer() {
+  stopTimer();
+  state.timerId = setInterval(() => {
+    if (!state.playing) return;
+    state.levelElapsed = (performance.now() - state.levelStart) / 1000;
+    $("timeVal").textContent = fmtTime(state.levelElapsed);
+  }, 200);
+  $("timeVal").textContent = "0:00";
+}
+function stopTimer() {
+  if (state.timerId) clearInterval(state.timerId);
+  state.timerId = null;
+}
+
+/* markers are positioned in % so they track the responsive SVG */
+function addMarker(box, className, x, y, sizePx, text) {
+  const el = document.createElement("div");
+  el.className = className;
+  el.style.left = (x / W * 100) + "%";
+  el.style.top = (y / H * 100) + "%";
+  if (sizePx) {
+    const scale = box.clientWidth / W;
+    el.style.width = el.style.height = (sizePx * scale) + "px";
+  }
+  if (text) el.textContent = text;
+  box.appendChild(el);
+  return el;
+}
+function ringBoth(x, y, r) {
+  boxes.forEach((box) => addMarker(box, "ring", x, y, r * 1.55));
+}
+function floatText(box, x, y, text, bad) {
+  const el = addMarker(box, "float-score" + (bad ? " bad" : ""), x, y, 0, text);
+  setTimeout(() => el.remove(), 1150);
+}
+
+function nearestSpot(diff, x, y) {
+  const spots = diff.spots || [[diff.x, diff.y]];
+  let best = spots[0], bestDist = Infinity;
+  for (const [sx, sy] of spots) {
+    const d = Math.hypot(x - sx, y - sy);
+    if (d < bestDist) { bestDist = d; best = [sx, sy]; }
+  }
+  return { spot: best, dist: bestDist };
+}
+
+function guess(boxIndex, x, y) {
+  if (!state.playing) return;
+  const level = LEVELS[state.level];
+  let hit = -1, hitSpot = null, hitDist = Infinity;
+  level.diffs.forEach((diff, i) => {
+    if (state.found.has(i)) return;
+    const { spot, dist } = nearestSpot(diff, x, y);
+    if (dist <= diff.r && dist < hitDist) {
+      hit = i; hitSpot = spot; hitDist = dist;
+    }
+  });
+  const box = boxes[boxIndex];
+  if (hit >= 0) {
+    state.found.add(hit);
+    state.streak += 1;
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
+    const points = 100 + (state.streak - 1) * 20;
+    state.score += points;
+    state.levelPoints += points;
+    ringBoth(hitSpot[0], hitSpot[1], level.diffs[hit].r);
+    floatText(box, hitSpot[0], hitSpot[1] - level.diffs[hit].r * 0.8,
+      "+" + points, false);
+    Sound.found(state.streak);
+    const left = 7 - state.found.size;
+    setMessage(left > 0
+      ? `<b>${level.diffs[hit].label}.</b> ${left} still hiding.`
+      : `<b>${level.diffs[hit].label}.</b> That is all seven.`);
+    renderHud();
+    if (state.found.size === 7) {
+      state.playing = false;
+      setTimeout(() => finishLevel(false), 750);
+    }
+  } else {
+    state.streak = 0;
+    state.misses += 1;
+    state.levelMisses += 1;
+    const penalty = Math.min(30, state.score);
+    state.score -= penalty;
+    state.levelPoints -= penalty;
+    const xMark = addMarker(box, "miss-x", x, y, 0, "✕");
+    setTimeout(() => xMark.remove(), 850);
+    floatText(box, x, y - 26, "−30", true);
+    box.classList.remove("shake");
+    void box.offsetWidth;
+    box.classList.add("shake");
+    Sound.miss();
+    setMessage("Nothing changed there — <b>−30</b>, and the streak is broken.");
+    renderHud();
+  }
+}
+
+function useHint() {
+  if (!state.playing || state.hintsLeft <= 0) return;
+  const level = LEVELS[state.level];
+  const remaining = level.diffs
+    .map((d, i) => i)
+    .filter((i) => !state.found.has(i));
+  if (!remaining.length) return;
+  const pickIndex = remaining[Math.floor(Math.random() * remaining.length)];
+  const diff = level.diffs[pickIndex];
+  state.hintsLeft -= 1;
+  state.hintsUsed += 1;
+  const penalty = Math.min(50, state.score);
+  state.score -= penalty;
+  state.levelPoints -= penalty;
+  boxes.forEach((box) => {
+    const pulse = addMarker(box, "hint-pulse", diff.x, diff.y, diff.r * 1.7);
+    setTimeout(() => pulse.remove(), 3100);
+  });
+  Sound.hint();
+  setMessage(`A hint, for <b>−50</b>: look where the rose rings are pulsing. ` +
+    `${state.hintsLeft} hint${state.hintsLeft === 1 ? "" : "s"} left.`);
+  renderHud();
+}
+
+function revealRoom() {
+  if (!state.playing) return;
+  const level = LEVELS[state.level];
+  state.revealed = true;
+  state.playing = false;
+  state.streak = 0;
+  level.diffs.forEach((diff, i) => {
+    if (!state.found.has(i)) ringBoth(diff.x, diff.y, diff.r);
+  });
+  setMessage("The remaining changes are ringed. No points for those — " +
+    "but now you know where they hid.");
+  renderHud();
+  setTimeout(() => finishLevel(true), 1600);
+}
+
+function finishLevel(wasRevealed) {
+  stopTimer();
+  const level = LEVELS[state.level];
+  const elapsed = state.levelElapsed;
+  state.totalTime += elapsed;
+  const timeBonus = wasRevealed ? 0
+    : Math.max(0, Math.round((level.par - elapsed) * 2));
+  state.score += timeBonus;
+  const record = {
+    name: level.name,
+    found: state.found.size,
+    points: state.levelPoints,
+    timeBonus,
+    time: elapsed,
+    misses: state.levelMisses,
+    revealed: wasRevealed,
+  };
+  state.perLevel.push(record);
+  Sound.clear();
+  renderHud();
+
+  const isLast = state.level === LEVELS.length - 1;
+  $("levelKicker").textContent = wasRevealed ? "Room revealed" : "Room cleared";
+  $("levelTitle").textContent = wasRevealed
+    ? `${level.name}, shown` : `${level.name} — all seven`;
+  $("levelText").textContent = wasRevealed
+    ? "Here is everything that changed. The next room keeps its secrets a little better."
+    : `Found in ${fmtTime(elapsed)} against a par of ${fmtTime(level.par)}.` +
+      (timeBonus > 0 ? " Swift eyes — a time bonus is yours." : "");
+  $("foundList").innerHTML = level.diffs.map((d) =>
+    `<li><b>${d.label}</b> — ${d.note}</li>`).join("");
+  $("levelBreakdown").innerHTML =
+    `<div><span>Finds &amp; streaks, minus misses</span><span>${record.points}</span></div>` +
+    `<div><span>Time bonus</span><span>+${timeBonus}</span></div>` +
+    `<div><span>Score so far</span><span>${state.score}</span></div>`;
+  $("nextBtn").textContent = isLast ? "See the final score →"
+    : `Next room: ${LEVELS[state.level + 1].name} →`;
+  $("levelOverlay").classList.add("show");
+  $("nextBtn").focus();
+}
+
+function finishGame() {
+  const maxish = 21 * 100 + 20 * (0 + 1 + 2 + 3 + 4 + 5 + 6) * 3;
+  const ratio = state.score / maxish;
+  let grade, text;
+  if (ratio >= 0.92) {
+    grade = "Keeper of Small Hours";
+    text = "Almost nothing escaped you. The rooms feel thoroughly noticed.";
+  } else if (ratio >= 0.74) {
+    grade = "Sharp-Eyed Guest";
+    text = "A keen eye and a steady hand — the cat approves, wherever it went.";
+  } else if (ratio >= 0.52) {
+    grade = "Gentle Observer";
+    text = "You found the day's quiet changes at a comfortable pace.";
+  } else {
+    grade = "Daydreamer";
+    text = "Some changes slipped past, but the rooms were lovely to sit in.";
+  }
+  $("finalScore").textContent = state.score;
+  $("finalGrade").textContent = grade;
+  $("finalText").textContent = text;
+  const rows = state.perLevel.map((r) =>
+    `<div><span>${r.name} · ${r.found}/7 · ${fmtTime(r.time)}</span>` +
+    `<span>${r.points + r.timeBonus}</span></div>`).join("");
+  $("finalBreakdown").innerHTML = rows +
+    `<div><span>Best streak</span><span>×${state.bestStreak}</span></div>` +
+    `<div><span>Misses · hints used</span><span>${state.misses} · ${state.hintsUsed}</span></div>` +
+    `<div><span>Total time</span><span>${fmtTime(state.totalTime)}</span></div>`;
+  $("endOverlay").classList.add("show");
+  $("againBtn").focus();
+  Sound.fanfare();
+}
+
+function resetGame() {
+  state.score = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.hintsLeft = 3;
+  state.hintsUsed = 0;
+  state.misses = 0;
+  state.totalTime = 0;
+  state.perLevel = [];
+  $("startOverlay").classList.remove("show");
+  $("levelOverlay").classList.remove("show");
+  $("endOverlay").classList.remove("show");
+  loadLevel(0);
+}
+
+/* ---------------- input: pointer ---------------- */
+boxes.forEach((box, boxIndex) => {
+  box.addEventListener("pointerdown", (event) => {
+    if (!state.playing) return;
+    const rect = box.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width * W;
+    const y = (event.clientY - rect.top) / rect.height * H;
+    cursor.x = x; cursor.y = y;
+    placeReticles();
+    guess(boxIndex, x, y);
+  });
+});
+
+/* ---------------- input: keyboard ---------------- */
+function placeReticles() {
+  reticles.forEach((el) => {
+    el.style.left = (cursor.x / W * 100) + "%";
+    el.style.top = (cursor.y / H * 100) + "%";
+  });
+}
+boxes.forEach((box, boxIndex) => {
+  box.addEventListener("focus", () => box.classList.add("kb"));
+  box.addEventListener("blur", () => box.classList.remove("kb"));
+  box.addEventListener("keydown", (event) => {
+    const step = event.shiftKey ? 6 : 22;
+    let used = true;
+    if (event.key === "ArrowLeft") cursor.x = Math.max(0, cursor.x - step);
+    else if (event.key === "ArrowRight") cursor.x = Math.min(W, cursor.x + step);
+    else if (event.key === "ArrowUp") cursor.y = Math.max(0, cursor.y - step);
+    else if (event.key === "ArrowDown") cursor.y = Math.min(H, cursor.y + step);
+    else if (event.key === "Enter" || event.key === " ") guess(boxIndex, cursor.x, cursor.y);
+    else used = false;
+    if (used) { event.preventDefault(); placeReticles(); }
+  });
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "h" || event.key === "H") useHint();
+  if (event.key === "m" || event.key === "M") toggleMute();
+});
+
+/* ---------------- controls ---------------- */
+function toggleMute() {
+  Sound.muted = !Sound.muted;
+  $("muteBtn").textContent = Sound.muted ? "✕" : "♪";
+  $("muteBtn").setAttribute("aria-label",
+    Sound.muted ? "Unmute sound" : "Mute sound");
+  if (!Sound.muted) Sound.hint();
+}
+$("muteBtn").addEventListener("click", toggleMute);
+$("hintBtn").addEventListener("click", useHint);
+$("giveUpBtn").addEventListener("click", revealRoom);
+$("restartBtn").addEventListener("click", () => {
+  Sound.ensure();
+  resetGame();
+});
+$("startBtn").addEventListener("click", () => {
+  Sound.ensure();
+  Sound.hint();
+  resetGame();
+});
+$("nextBtn").addEventListener("click", () => {
+  $("levelOverlay").classList.remove("show");
+  if (state.level >= LEVELS.length - 1) finishGame();
+  else loadLevel(state.level + 1);
+});
+$("againBtn").addEventListener("click", resetGame);
+
+/* first paint: show room one behind the welcome sheet */
+loadLevel(0);
+state.playing = false;
+stopTimer();
+$("timeVal").textContent = "0:00";
+setMessage("Three rooms, seven changes each. Step in when you are ready.");
+renderHud();
+</script>
+</body>
+</html>
